@@ -17,7 +17,10 @@ TEST_CASE("arena hands out aligned memory from its buffer", "[arena]") {
 
     std::byte* p = a.allocate<alignof(int)>(10);
     CHECK(reinterpret_cast<std::uintptr_t>(p) % kAlign == 0);
-    CHECK(a.used() == kAlign);   // 10 bytes rounded up to the arena's alignment
+    // 10 bytes rounded up to a multiple of the arena's alignment. That alignment is
+    // alignof(std::max_align_t): 16 on GCC/Clang x86-64 but 8 on MSVC, so compute it
+    constexpr std::size_t expected = (10 + kAlign - 1) / kAlign * kAlign;
+    CHECK(a.used() == expected);
 
     a.deallocate(p, 10);
     CHECK(a.used() == 0);
