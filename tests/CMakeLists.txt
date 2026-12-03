@@ -9,6 +9,7 @@ FetchContent_MakeAvailable(Catch2)
 
 add_executable(kc_tests
     test_stack_arena.cpp
+    test_memory_pool.cpp
     test_node_graph.cpp
     test_complete_tree.cpp
     test_heap.cpp

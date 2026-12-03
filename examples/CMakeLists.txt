@@ -1,4 +1,5 @@
-foreach(example heap_basics complete_tree_print topological_sort)
+foreach(example heap_basics complete_tree_print topological_sort
+                memory_pool_benchmark memory_pool_list)
     add_executable(${example} ${example}.cpp)
     target_link_libraries(${example} PRIVATE kc::cpp)
 

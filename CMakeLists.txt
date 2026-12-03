@@ -5,6 +5,13 @@ project(kc_cpp
     DESCRIPTION "Header-only C++20 data structures and allocators"
     LANGUAGES CXX)
 
+# Write build/compile_commands.json so clangd (Zed, VS Code, ...) knows the include
+# paths and flags for every file in tests/ and examples/. Only for our own builds,
+# a project that uses kc-cpp decides this for itself.
+if(PROJECT_IS_TOP_LEVEL)
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
+
 # ---- Library ---------------------------------------------------------------
 # Header-only, so it's an INTERFACE target: nothing is compiled, consumers just
 # get the include path and the C++20 requirement.

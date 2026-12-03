@@ -1,10 +1,11 @@
 # kc-cpp
-
 Header-only C++20 data structures and allocators, grown out of my DSA learning project.
 
-| Header | What it provides |
+| Header | Description |
 |---|---|
 | `<kc/memory/stack_arena.hpp>` | `kc::arena`, a fixed-size stack buffer, and `kc::short_alloc`, an STL allocator that draws from it (falls back to the heap when full) |
+| `<kc/memory/memory_pool.hpp>` | `kc::MemoryPool`: a typed object pool with O(1) `Create`/`Destroy` and `unique_ptr` handles |
+| `<kc/memory/memory_pool_stl.hpp>` | `kc::UntypedMemoryPool`, a fixed-size slot pool, and `kc::MemoryPoolAlloc`, an STL allocator for node-based containers (`std::list`, `std::map`, `std::set`, ...) |
 | `<kc/graph/node_graph.hpp>` | `kc::NodeGraph`, `kc::DirectedGraph`, `kc::UndirectedGraph`: allocator-aware adjacency-list graphs |
 | `<kc/graph/complete_tree.hpp>` | `kc::CompleteTree`: an N-ary complete tree with random-access iterators |
 | `<kc/heap/heap.hpp>` | `kc::Heap`: a d-ary heap / priority queue on `std::vector` or `CompleteTree` |
@@ -42,7 +43,6 @@ heap.top();   // 9
 ```
 
 ## Building and testing
-
 ```sh
 cmake -S . -B build
 cmake --build build
@@ -66,3 +66,12 @@ include/kc/   public headers, included as <kc/...>
 tests/        Catch2 tests
 examples/     small demo programs
 ```
+
+## Memory Pool Benchmarks
+See the `/examples` directory for the files used to benchmark
+| Benchmark | `new`/`delete` / `std::allocator` | Pool | Speedup |
+|---|---|---|---|
+| `kc::MemoryPool` | ~2450 ms | ~140 ms | ~17x |
+| `std::list` + `kc::MemoryPoolAlloc` | ~2430 ms | ~410 ms | ~6x |
+
+Build the examples in Release (`-DCMAKE_BUILD_TYPE=Release`) when timing them.
