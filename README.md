@@ -68,7 +68,8 @@ examples/     small demo programs
 ```
 
 ## Memory Pool Benchmarks
-See the `/examples` directory for the files used to benchmark
+See the `/examples` directory for the files used to benchmark. Below are benchmark numbers recorded
+on Release, Windows 11, on a Core Ultra 7 165H.
 | Benchmark | `new`/`delete` / `std::allocator` | Pool | Speedup |
 |---|---|---|---|
 | `kc::MemoryPool` | ~2450 ms | ~140 ms | ~17x |
