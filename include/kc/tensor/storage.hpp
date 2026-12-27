@@ -7,9 +7,6 @@ namespace kc {
 
 template <typename T>
 class Storage {
-    std::unique_ptr<T[]> m_data;
-    std::size_t m_size;
-
 public:
     explicit Storage(std::size_t size) : m_size(size) {
         m_data = std::make_unique_for_overwrite<T[]>(size);
@@ -31,6 +28,10 @@ public:
     T* Data() noexcept { return m_data; }
     const T* Data() const noexcept { return m_data; }
     std::size_t Size() const noexcept { return m_size; };
+
+private:
+    std::unique_ptr<T[]> m_data;
+    std::size_t m_size;
 };
 
 }

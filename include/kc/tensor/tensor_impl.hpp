@@ -4,11 +4,109 @@
 #include "sizes_and_strides.hpp"
 #include <memory>
 #include <cstddef>
+#include <span>
 
 namespace kc {
 
 template <typename T>
 class TensorImpl {
+public:
+    TensorImpl() = delete;
+
+    explicit TensorImpl(std::span<const std::int64_t> sizes) {
+        m_sizes_and_strides.SetSizes(sizes);
+        RefreshNumel();
+        RefreshContiguous();
+        m_storage = std::make_shared<Storage<T>>(m_numel);
+    }
+
+    TensorImpl(
+        std::shared_ptr<Storage<T>> storage,
+        std::span<const std::int64_t> sizes,
+        std::span<const std::int64_t> strides,
+        std::size_t storage_offset)
+        : m_storage(storage)
+        , m_storage_offset(storage_offset)
+    {
+        SetSizesAndStrides(sizes, strides);
+        RefreshNumel();
+        RefreshContiguous();
+    }
+
+    TensorImpl(const TensorImpl&) = delete;
+    TensorImpl& operator=(const TensorImpl&) = delete;
+    ~TensorImpl() = default;
+
+    void SetSizesAndStrides(
+        std::span<const std::int64_t> sizes,
+        std::span<const std::int64_t> strides) noexcept {
+            Assert(sizes.size() == strides.size(),
+                "Rank of sizes {} must match rank of strides {}", sizes.size(), strides.size());
+
+            m_sizes_and_strides.SetSizes(sizes);
+            m_sizes_and_strides.SetStrides(strides);
+
+            RefreshNumel();
+            RefreshContiguous();
+    }
+
+    std::int64_t& SizeAt(std::size_t size_index) noexcept {
+        return m_sizes_and_strides.SizeAt(size_index);
+    }
+
+    std::int64_t& StrideAt(std::size_t stride_index) noexcept {
+        return m_sizes_and_strides.StrideAt(stride_index);
+    }
+
+    std::span<const std::int64_t> Sizes() {
+        return std::span<const std::int64_t>(
+            m_sizes_and_strides.SizesBegin(),
+            m_sizes_and_strides.SizesEnd());
+    }
+
+    std::span<const std::int64_t> Strides() {
+        return std::span<const std::int64_t>(
+            m_sizes_and_strides.StridesBegin(),
+            m_sizes_and_strides.StridesEnd());
+    }
+
+    std::size_t Rank() const noexcept {
+        return m_sizes_and_strides.Rank();
+    }
+
+    void RestrideContiguous() noexcept {
+        std::int64_t stride = 1;
+        for (std::size_t i = Rank(); i-- > 0;) {
+            m_sizes_and_strides.StrideAt(i) = stride;
+
+            // Need this in case the dimension = 0
+            stride *= std::max<std::int64_t>(SizeAt(i), 1);
+        }
+
+        m_contiguous = true;
+    }
+
+    std::size_t Numel() const noexcept {
+        return m_numel;
+    }
+
+    bool IsContiguous() const noexcept {
+        return m_contiguous;
+    }
+
+    T* Data() noexcept {
+        return m_storage->Data() + m_storage_offset;
+    }
+
+    const T* Data() const noexcept {
+        return m_storage->Data() + m_storage_offset;
+    }
+
+    const std::shared_ptr<Storage<T>>& GetStorage() const noexcept {
+        return m_storage;
+    }
+
+private:
     std::shared_ptr<Storage<T>> m_storage;
     std::size_t m_storage_offset = 0; // Where the view starts inside the storage
 
@@ -18,7 +116,34 @@ class TensorImpl {
     std::size_t m_numel = 0;
     bool m_contiguous = false;
 
-public:
+    void RefreshNumel() noexcept {
+        m_numel = 1;
+        for (std::int64_t size : Sizes()) {
+            if (size == 0) { m_numel = 0; return; }
+            m_numel *= size;
+        }
+    }
+
+    void RefreshContiguous() noexcept {
+        if (m_numel == 0) m_contiguous = true;
+        std::int64_t expected_stride = 1;
+        for (std::size_t i = Rank(); i-- > 0;) {
+            std::int64_t size = m_sizes_and_strides.SizeAt(i);
+            if (size == 1) continue;
+            if (StrideAt(i) != expected_stride) { m_contiguous = false; return; }
+            expected_stride *= size;
+        }
+        m_contiguous = true;
+    }
+
+    std::size_t LinearOffset(std::span<const std::size_t> index) const {
+        std::size_t x = 0;
+        for (int i = 0; i < index.size(); i++) {
+            x += index[i] * m_sizes_and_strides.StrideAt(i);
+        }
+        return x;
+    }
+
 };
 
 }
