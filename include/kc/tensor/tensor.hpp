@@ -53,25 +53,6 @@ public:
         return m_impl->Data();
     }
 
-    static Tensor Empty(std::span<const std::int64_t> sizes) {
-        return Tensor<T>(std::make_shared<TensorImpl<T>>(sizes));
-    }
-
-    static Tensor Zeros(std::span<const std::int64_t> sizes) {
-        Tensor tensor = Empty(sizes);
-        return tensor;
-    }
-
-    static Tensor Ones(std::span<const std::int64_t> sizes) {
-        Tensor tensor = Empty(sizes);
-        return tensor;
-    }
-
-    static Tensor Full(std::span<const std::int64_t> sizes, const T& value) {
-        Tensor tensor = Empty(sizes);
-        return tensor;
-    }
-
     Tensor& Fill(const T& value) {
         T* data = Data();
 
@@ -89,6 +70,40 @@ public:
         return *this;
     }
 
+    static Tensor Empty(std::span<const std::int64_t> sizes) {
+        return Tensor<T>(std::make_shared<TensorImpl<T>>(sizes));
+    }
+
+    static Tensor Zeros(std::span<const std::int64_t> sizes) {
+        Tensor tensor = Empty(sizes);
+        tensor.Fill(T{0});
+        return tensor;
+    }
+
+    static Tensor Ones(std::span<const std::int64_t> sizes) {
+        Tensor tensor = Empty(sizes);
+        tensor.Fill(T{1});
+        return tensor;
+    }
+
+    static Tensor Full(std::span<const std::int64_t> sizes, const T& value) {
+        Tensor tensor = Empty(sizes);
+        tensor.Fill(value);
+        return tensor;
+    }
+
+    // The input vector is read in row-major order
+    static Tensor FromVector(const std::vector<T>& data, std::vector<std::int64_t> sizes) {
+        Tensor tensor = Empty(sizes);
+        Assert(
+            tensor.Numel() == data.size(),
+            "FromVector: data has {} elements while sizes requires {} elements",
+            data.size(), tensor.Numel());
+        Assert(tensor.IsContiguous(), "FromVector: created tensor is not contiguous");
+        std::copy(data.begin(), data.end(), tensor.Data());
+        return tensor;
+    }
+
 private:
     std::shared_ptr<TensorImpl<T>> m_impl;
 
@@ -104,7 +119,7 @@ private:
         while (true) {
             f(static_cast<const std::vector<int64_t>&>(index));
 
-            std::int64_t i = static_cast<std::int64_t>(index.size() - 1);
+            std::int64_t i = static_cast<std::int64_t>(index.size()) - 1;
             for (; i >= 0; i--) {
                 if (++index[i] >= sizes[i]) {
                     index[i] = 0;

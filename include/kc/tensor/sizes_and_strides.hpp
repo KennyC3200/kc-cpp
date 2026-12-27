@@ -5,6 +5,9 @@
 #include <format>
 #include <stdexcept>
 #include <span>
+#include <cstdint>
+#include <string>
+#include <algorithm>
 
 namespace kc {
 
@@ -72,7 +75,7 @@ public:
     ConstIterator StridesBegin() const noexcept { return &m_storage[TENSOR_MAX_RANK]; }
     ConstIterator StridesEnd() const noexcept { return &m_storage[m_rank + TENSOR_MAX_RANK]; }
 
-    void SetSizes(std::span<const std::int64_t> sizes) noexcept {
+    void SetSizes(std::span<const std::int64_t> sizes) {
         Assert(sizes.size() <= TENSOR_MAX_RANK,
             "Rank of sizes {} exceeds max rank {}", sizes.size(), TENSOR_MAX_RANK);
         Resize(sizes.size());
