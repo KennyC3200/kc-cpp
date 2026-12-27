@@ -15,8 +15,8 @@ public:
 
     explicit TensorImpl(std::span<const std::int64_t> sizes) {
         m_sizes_and_strides.SetSizes(sizes);
+        RestrideContiguous();
         RefreshNumel();
-        RefreshContiguous();
         m_storage = std::make_shared<Storage<T>>(m_numel);
     }
 
@@ -106,6 +106,16 @@ public:
         return m_storage;
     }
 
+    std::size_t LinearOffset(std::span<const std::int64_t> index) const {
+        Assert(index.size() == Rank(), "Index size {} doesn't equal rank {}", index.size(), Rank());
+
+        std::size_t x = 0;
+        for (std::size_t i = 0; i < index.size(); i++) {
+            x += index[i] * m_sizes_and_strides.StrideAtUnchecked(i);
+        }
+        return x;
+    }
+
 private:
     std::shared_ptr<Storage<T>> m_storage;
     std::size_t m_storage_offset = 0; // Where the view starts inside the storage
@@ -134,14 +144,6 @@ private:
             expected_stride *= size;
         }
         m_contiguous = true;
-    }
-
-    std::size_t LinearOffset(std::span<const std::size_t> index) const {
-        std::size_t x = 0;
-        for (int i = 0; i < index.size(); i++) {
-            x += index[i] * m_sizes_and_strides.StrideAt(i);
-        }
-        return x;
     }
 
 };

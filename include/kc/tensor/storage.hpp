@@ -25,8 +25,8 @@ public:
     Storage(Storage&&) noexcept = default;
     Storage& operator=(Storage&&) noexcept = default;
 
-    T* Data() noexcept { return m_data; }
-    const T* Data() const noexcept { return m_data; }
+    T* Data() noexcept { return m_data.get(); }
+    const T* Data() const noexcept { return m_data.get(); }
     std::size_t Size() const noexcept { return m_size; };
 
 private:

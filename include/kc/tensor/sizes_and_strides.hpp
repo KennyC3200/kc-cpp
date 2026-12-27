@@ -38,6 +38,14 @@ public:
         return m_storage[size_index];
     }
 
+    std::int64_t& SizeAtUnchecked(std::size_t size_index) noexcept {
+        return m_storage[size_index];
+    }
+
+    std::int64_t SizeAtUnchecked(std::size_t size_index) const noexcept {
+        return m_storage[size_index];
+    }
+
     std::int64_t& StrideAt(std::size_t stride_index) noexcept {
         AssertIndex(stride_index);
         return m_storage[stride_index + TENSOR_MAX_RANK];
@@ -45,6 +53,14 @@ public:
 
     std::int64_t StrideAt(std::size_t stride_index) const noexcept {
         AssertIndex(stride_index);
+        return m_storage[stride_index + TENSOR_MAX_RANK];
+    }
+
+    std::int64_t& StrideAtUnchecked(std::size_t stride_index) noexcept {
+        return m_storage[stride_index + TENSOR_MAX_RANK];
+    }
+
+    std::int64_t StrideAtUnchecked(std::size_t stride_index) const noexcept {
         return m_storage[stride_index + TENSOR_MAX_RANK];
     }
 
@@ -99,7 +115,7 @@ private:
     }
 
     void AssertRank(std::size_t rank) const {
-        Assert(rank < m_rank, "Rank {} out of range {}", rank, TENSOR_MAX_RANK);
+        Assert(rank <= TENSOR_MAX_RANK, "Rank {} out of range {}", rank, TENSOR_MAX_RANK);
     }
 };
 
