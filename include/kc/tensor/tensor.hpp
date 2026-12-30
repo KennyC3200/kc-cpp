@@ -2,7 +2,6 @@
 
 #include "tensor_impl.hpp"
 #include <memory>
-#include <span>
 #include <vector>
 
 namespace kc {
@@ -29,11 +28,11 @@ public:
         return m_impl->StrideAt(stride_index);
     }
 
-    std::span<const std::int64_t> Sizes() {
+    IntArrayRef Sizes() {
         return m_impl->Sizes();
     }
 
-    std::span<const std::int64_t> Strides() {
+    IntArrayRef Strides() {
         return m_impl->Strides();
     }
 
@@ -70,23 +69,23 @@ public:
         return *this;
     }
 
-    static Tensor Empty(std::span<const std::int64_t> sizes) {
+    static Tensor Empty(IntArrayRef sizes) {
         return Tensor<T>(std::make_shared<TensorImpl<T>>(sizes));
     }
 
-    static Tensor Zeros(std::span<const std::int64_t> sizes) {
+    static Tensor Zeros(IntArrayRef sizes) {
         Tensor tensor = Empty(sizes);
         tensor.Fill(T{0});
         return tensor;
     }
 
-    static Tensor Ones(std::span<const std::int64_t> sizes) {
+    static Tensor Ones(IntArrayRef sizes) {
         Tensor tensor = Empty(sizes);
         tensor.Fill(T{1});
         return tensor;
     }
 
-    static Tensor Full(std::span<const std::int64_t> sizes, const T& value) {
+    static Tensor Full(IntArrayRef sizes, const T& value) {
         Tensor tensor = Empty(sizes);
         tensor.Fill(value);
         return tensor;
@@ -110,7 +109,7 @@ private:
     explicit Tensor(std::shared_ptr<TensorImpl<T>> impl): m_impl(impl) {}
 
     template <typename F>
-    void ForEachIndex(std::span<const int64_t> sizes, F&& f) {
+    void ForEachIndex(IntArrayRef sizes, F&& f) {
         for (const int64_t s : sizes) {
             if (s == 0) return;
         }

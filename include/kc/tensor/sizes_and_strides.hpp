@@ -1,10 +1,10 @@
 #pragma once
 
+#include "array_ref.hpp"
 #include <cstddef>
 #include <cstring>
 #include <format>
 #include <stdexcept>
-#include <span>
 #include <cstdint>
 #include <string>
 #include <algorithm>
@@ -75,14 +75,14 @@ public:
     ConstIterator StridesBegin() const noexcept { return &m_storage[TENSOR_MAX_RANK]; }
     ConstIterator StridesEnd() const noexcept { return &m_storage[m_rank + TENSOR_MAX_RANK]; }
 
-    void SetSizes(std::span<const std::int64_t> sizes) {
+    void SetSizes(IntArrayRef sizes) {
         Assert(sizes.size() <= TENSOR_MAX_RANK,
             "Rank of sizes {} exceeds max rank {}", sizes.size(), TENSOR_MAX_RANK);
         Resize(sizes.size());
         std::copy(sizes.begin(), sizes.end(), SizesBegin());
     }
 
-    void SetStrides(std::span<const std::int64_t> strides) {
+    void SetStrides(IntArrayRef strides) {
         Assert(
             strides.size() == Rank(),
             "Strides size {} doesn't equal rank {}", strides.size(), m_rank);

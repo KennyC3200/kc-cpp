@@ -4,7 +4,6 @@
 #include "sizes_and_strides.hpp"
 #include <memory>
 #include <cstddef>
-#include <span>
 
 namespace kc {
 
@@ -13,7 +12,7 @@ class TensorImpl {
 public:
     TensorImpl() = delete;
 
-    explicit TensorImpl(std::span<const std::int64_t> sizes) {
+    explicit TensorImpl(IntArrayRef sizes) {
         m_sizes_and_strides.SetSizes(sizes);
         RestrideContiguous();
         RefreshNumel();
@@ -22,8 +21,8 @@ public:
 
     TensorImpl(
         std::shared_ptr<Storage<T>> storage,
-        std::span<const std::int64_t> sizes,
-        std::span<const std::int64_t> strides,
+        IntArrayRef sizes,
+        IntArrayRef strides,
         std::size_t storage_offset)
         : m_storage(storage)
         , m_storage_offset(storage_offset)
@@ -38,8 +37,8 @@ public:
     ~TensorImpl() = default;
 
     void SetSizesAndStrides(
-        std::span<const std::int64_t> sizes,
-        std::span<const std::int64_t> strides) noexcept {
+        IntArrayRef sizes,
+        IntArrayRef strides) noexcept {
             Assert(sizes.size() == strides.size(),
                 "Rank of sizes {} must match rank of strides {}", sizes.size(), strides.size());
 
@@ -58,14 +57,14 @@ public:
         return m_sizes_and_strides.StrideAt(stride_index);
     }
 
-    std::span<const std::int64_t> Sizes() {
-        return std::span<const std::int64_t>(
+    IntArrayRef Sizes() {
+        return IntArrayRef(
             m_sizes_and_strides.SizesBegin(),
             m_sizes_and_strides.SizesEnd());
     }
 
-    std::span<const std::int64_t> Strides() {
-        return std::span<const std::int64_t>(
+    IntArrayRef Strides() {
+        return IntArrayRef(
             m_sizes_and_strides.StridesBegin(),
             m_sizes_and_strides.StridesEnd());
     }
@@ -106,7 +105,7 @@ public:
         return m_storage;
     }
 
-    std::size_t LinearOffset(std::span<const std::int64_t> index) const {
+    std::size_t LinearOffset(IntArrayRef index) const {
         Assert(index.size() == Rank(), "Index size {} doesn't equal rank {}", index.size(), Rank());
 
         std::size_t x = 0;
