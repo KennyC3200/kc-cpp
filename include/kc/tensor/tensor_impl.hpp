@@ -105,9 +105,17 @@ public:
         return m_storage;
     }
 
-    std::size_t LinearOffset(IntArrayRef index) const {
+    std::int64_t LinearOffset(IntArrayRef index) const {
         Assert(index.size() == Rank(), "Index size {} doesn't equal rank {}", index.size(), Rank());
 
+        std::size_t x = 0;
+        for (std::size_t i = 0; i < index.size(); i++) {
+            x += index[i] * m_sizes_and_strides.StrideAtUnchecked(i);
+        }
+        return x;
+    }
+
+    std::int64_t LinearOffsetUnchecked(IntArrayRef index) const {
         std::size_t x = 0;
         for (std::size_t i = 0; i < index.size(); i++) {
             x += index[i] * m_sizes_and_strides.StrideAtUnchecked(i);

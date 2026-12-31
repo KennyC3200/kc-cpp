@@ -37,7 +37,7 @@ public:
     constexpr ArrayRef(const T* begin, const T* end): m_data(begin), m_size(end - begin) {}
 
     // Construct an ArrayRef from a type that has a data() method that returns a pointer
-    // convertible to const T*
+    // convertible to const T*. This allows it to construct from std::vector<T>.
     template <typename C> requires
     // Evaluates to true or false at compile time checking whether statements inside {...}
     // are well-formed
