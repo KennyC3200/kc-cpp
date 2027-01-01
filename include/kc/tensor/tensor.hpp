@@ -9,6 +9,9 @@
 #include <format>
 #include <array>
 #include <stdexcept>
+#include <utility>
+#include <algorithm>
+#include <optional>
 
 namespace kc {
 
@@ -195,6 +198,31 @@ public:
         return m_impl->Data()[0];
     }
 
+    Tensor View(IntArrayRef sizes) const {
+    }
+
+    Tensor Reshape(IntArrayRef sizes) const {
+    }
+
+    Tensor Transpose(std::int64_t dim0, std::int64_t dim1) const {
+        auto rank = m_impl->Rank();
+        Assert(
+            dim0 >= 0 && dim0 < static_cast<std::int64_t>(rank)
+            && dim1 >= 0 && dim1 < static_cast<std::int64_t>(rank),
+            "Transpose: dims ({}, {}) out of range for rank {}", dim0, dim1, rank);
+
+        std::array<std::int64_t, TENSOR_MAX_RANK> sizes{}, strides{};
+        std::ranges::copy(m_impl->Sizes(), sizes.begin());
+        std::ranges::copy(m_impl->Strides(), strides.begin());
+        std::swap(sizes[dim0], sizes[dim1]);
+        std::swap(strides[dim0], strides[dim1]);
+
+        return Tensor(std::make_shared<TensorImpl<T>>(
+            m_impl->GetStorage(),
+            IntArrayRef(sizes.data(), rank), IntArrayRef(strides.data(), rank),
+            m_impl->StorageOffset()));
+    }
+
 private:
     std::shared_ptr<TensorImpl<T>> m_impl;
 
@@ -224,6 +252,57 @@ private:
             // Carried past dim 0, so we are done
             if (i < 0) return;
         }
+    }
+
+    static std::optional<std::vector<std::int64_t>> ComputeStrides(
+        IntArrayRef old_sizes,
+        IntArrayRef old_strides,
+        IntArrayRef new_sizes)
+    {
+        std::vector<std::int64_t> new_strides(new_sizes.size(), 1);
+        if (old_sizes.empty()) return new_strides;
+
+        std::int64_t numel = 1;
+        for (auto size : old_sizes) numel *= size;
+        if (numel == 0) {
+            if (old_sizes == new_sizes) return std::vector(old_strides.begin(), old_strides.end());
+            for (std::int64_t i = static_cast<std::int64_t>(new_sizes.size()) - 1; i-- > 0;) {
+                new_strides[i] = new_strides[i + 1] * std::max<std::int64_t>(new_sizes[i + 1], 1);
+            }
+            return new_strides;
+        }
+
+        std::int64_t chunk_base_stride = old_strides.back();
+        std::int64_t tensor_numel = 1, view_numel = 1;
+        std::int64_t view_d = static_cast<std::int64_t>(new_sizes.size()) - 1;
+        for (
+            std::int64_t tensor_d = static_cast<std::int64_t>(old_sizes.size()) - 1;
+            tensor_d >= 0; tensor_d--)
+        {
+            tensor_numel *= old_sizes[tensor_d];
+
+            // If the chunk can be extended,
+            // Requiring the new chunk's stride to work with the tensor_numel and chunk_base_stride
+            if (tensor_d != 0 &&
+                (old_sizes[tensor_d - 1] == 1 ||
+                old_strides[tensor_d - 1] == tensor_numel * chunk_base_stride)) continue;
+
+            while (view_d >= 0 && (view_numel < tensor_numel || new_sizes[view_d] == 1)) {
+                new_strides[view_d] = view_numel * chunk_base_stride;
+                view_numel *= new_sizes[view_d];
+                view_d--;
+            }
+
+            if (view_numel != tensor_numel) return std::nullopt;
+
+            if (tensor_d > 0) {
+                chunk_base_stride = old_strides[tensor_d - 1];
+                tensor_numel = view_numel = 1;
+            }
+        }
+
+        if (view_d != -1) return std::nullopt;
+        return new_strides;
     }
 };
 
