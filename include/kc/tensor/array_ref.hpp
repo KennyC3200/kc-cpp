@@ -57,12 +57,24 @@ public:
     constexpr ArrayRef(std::initializer_list<T> vec)
         : m_data(vec.begin()), m_size(vec.end() - vec.begin()) {}
 
+    constexpr const_reference front() const noexcept {
+        return m_data[0];
+    }
+
+    constexpr const_reference back() const noexcept {
+        return m_data[m_size - 1];
+    }
+
     constexpr iterator begin() const noexcept {
         return m_data;
     }
 
     constexpr iterator end() const noexcept {
         return m_data + m_size;
+    }
+
+    constexpr bool empty() const noexcept {
+        return m_size == 0;
     }
 
     constexpr const_pointer data() const noexcept {
@@ -75,6 +87,14 @@ public:
 
     constexpr const_reference operator[](size_type index) const {
         return m_data[index];
+    }
+
+    constexpr bool operator==(ArrayRef<T> other) const {
+        if (m_size != other.m_size) return false;
+        for (size_type i = 0; i < m_size; i++) {
+            if (m_data[i] != other.m_data[i]) return false;
+        }
+        return true;
     }
 
     // Disallow accidental assignment from a temporary
