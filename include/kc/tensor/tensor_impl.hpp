@@ -38,15 +38,16 @@ public:
 
     void SetSizesAndStrides(
         IntArrayRef sizes,
-        IntArrayRef strides) noexcept {
-            Assert(sizes.size() == strides.size(),
-                "Rank of sizes {} must match rank of strides {}", sizes.size(), strides.size());
+        IntArrayRef strides) noexcept
+    {
+        Assert(sizes.size() == strides.size(),
+            "Rank of sizes {} must match rank of strides {}", sizes.size(), strides.size());
 
-            m_sizes_and_strides.SetSizes(sizes);
-            m_sizes_and_strides.SetStrides(strides);
+        m_sizes_and_strides.SetSizes(sizes);
+        m_sizes_and_strides.SetStrides(strides);
 
-            RefreshNumel();
-            RefreshContiguous();
+        RefreshNumel();
+        RefreshContiguous();
     }
 
     std::int64_t& SizeAt(std::size_t size_index) noexcept {
@@ -103,6 +104,10 @@ public:
 
     const std::shared_ptr<Storage<T>>& GetStorage() const noexcept {
         return m_storage;
+    }
+
+    std::size_t StorageOffset() const noexcept {
+        return m_storage_offset;
     }
 
     std::int64_t LinearOffset(IntArrayRef index) const {
